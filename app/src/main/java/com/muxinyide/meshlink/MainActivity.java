@@ -16,6 +16,7 @@ public class MainActivity extends Activity {
     private String deviceId;
     private String role = "visitor";
     private TextView statusText;
+    private TextView chatStatus;
     private TextView chatText;
     private EditText inputText;
     private ArrayAdapter<String> visitorAdapter;
@@ -30,6 +31,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.main);
 
         statusText = findViewById(R.id.status);
+        chatStatus = findViewById(R.id.chatStatus);
         chatText = findViewById(R.id.chat);
         inputText = findViewById(R.id.input);
         visitorAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, visitorList);
@@ -106,9 +108,15 @@ public class MainActivity extends Activity {
                     handler.post(() -> appendLog("[" + from + "] " + content));
                 });
             }
-            handler.post(() -> statusText.setText("已连接 · " + role + " · " + deviceId));
+            handler.post(() -> {
+                statusText.setText("已连接 · " + role + " · " + deviceId);
+                chatStatus.setText("已连接 · " + role + " · " + deviceId);
+            });
         } catch (Exception e) {
-            handler.post(() -> statusText.setText("连接失败: " + e.getMessage()));
+            handler.post(() -> {
+                statusText.setText("连接失败: " + e.getMessage());
+                chatStatus.setText("连接失败: " + e.getMessage());
+            });
         }
     }
 
