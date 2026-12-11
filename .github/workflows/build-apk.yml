@@ -7,12 +7,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
-      - run: sudo apt-get update && sudo apt-get install -y android-sdk google-sdk
+      - run: ls /usr/local/lib/android/sdk
       - run: |
-          export ANDROID_HOME=/usr/local/lib/android/sdk
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          ls $ANDROID_HOME || true
-      - run: gradle assembleRelease --no-daemon
+          echo "sdk.dir=/usr/local/lib/android/sdk" > local.properties
+          gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: MeshLink-APK
