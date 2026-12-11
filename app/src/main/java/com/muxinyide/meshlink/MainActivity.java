@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     private final List<Msg> msgs = new ArrayList<>();
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable heartbeat;
 
     private static class Msg {
         final String from;
@@ -85,7 +87,7 @@ public class MainActivity extends Activity {
         ListView chatList = findViewById(R.id.chatList);
         chatList.setAdapter(msgAdapter);
         chatList.setTranscriptMode(ListView.TRANSCRIPT_MODE_NORMAL);
-        chatList.setStackFromBottom(true);
+        chatList.setStackFromBottom(false); // 修复: 消息从顶部开始显示, 不再下半截悬空
 
         visitorAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, visitorList) {
             @Override public View getView(int position, View convertView, ViewGroup parent) {
@@ -95,6 +97,8 @@ public class MainActivity extends Activity {
                 boolean sel = item.equals(selectedVisitor);
                 tv.setText(sel ? "● " + item + "（发送目标）" : item);
                 tv.setTextColor(sel ? 0xFF5B7CFA : 0xFF3C3C43);
+                tv.setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+                v.setBackgroundColor(sel ? 0x145B7CFA : 0x00000000);
                 return v;
             }
         };
@@ -111,6 +115,14 @@ public class MainActivity extends Activity {
             updateTarget();
             visitorAdapter.notifyDataSetChanged();
         });
+        // 点"发送目标"文字也可取消指定
+        targetText.setOnClickListener(v -> {
+            if (selectedVisitor != null) {
+                selectedVisitor = null;
+                updateTarget();
+                visitorAdapter.notifyDataSetChanged();
+            }
+        });
 
         deviceId = android.os.Build.MODEL + "_" + UUID.randomUUID().toString().substring(0, 8);
 
@@ -124,6 +136,41 @@ public class MainActivity extends Activity {
             String text = inputText.getText().toString().trim();
             if (!text.isEmpty()) sendMessage(text);
         });
+
+        TextView btnBack = findViewById(R.id.btnBack);
+        TextView btnExit = findViewById(R.id.btnExit);
+        btnBack.setOnClickListener(v -> backToRoleSelect());
+        btnExit.setOnClickListener(v -> exitApp());
+    }
+
+    private void shutdownMqtt() {
+        if (heartbeat != null) handler.removeCallbacks(heartbeat);
+        try {
+            if (client != null) client.disconnectForcibly(300);
+        } catch (Exception e) { /* ignore */ }
+        client = null;
+    }
+
+    private void backToRoleSelect() {
+        shutdownMqtt();
+        role = "visitor";
+        selectedVisitor = null;
+        visitorList.clear();
+        visitorAdapter.notifyDataSetChanged();
+        msgs.clear();
+        msgAdapter.notifyDataSetChanged();
+        statusText.setText("未连接");
+        chatStatus.setText("");
+        chatStatus.setTextColor(0xFF8E8E93);
+        findViewById(R.id.chatArea).setVisibility(View.GONE);
+        findViewById(R.id.roleSelect).setVisibility(View.VISIBLE);
+        Toast.makeText(this, "已断开连接", Toast.LENGTH_SHORT).show();
+    }
+
+    private void exitApp() {
+        shutdownMqtt();
+        finishAffinity();
+        System.exit(0);
     }
 
     private void showChat() {
@@ -137,11 +184,17 @@ public class MainActivity extends Activity {
 
     private void updateTarget() {
         if (targetText == null || !role.equals("admin")) return;
-        targetText.setText("发送目标: " + (selectedVisitor != null ? selectedVisitor : "全体"));
+        targetText.setText(selectedVisitor != null
+                ? "发送目标: " + selectedVisitor + "（点此取消）"
+                : "发送目标: 全体");
+        TextView hint = findViewById(R.id.visitorHint);
+        hint.setText(visitorList.isEmpty() ? "在线设备为空，等待访客上线…"
+                : "在线设备 " + visitorList.size() + " 台（点按选中为发送目标）");
     }
 
     private void connect() {
         try {
+            if (heartbeat != null) handler.removeCallbacks(heartbeat);
             client = new MqttClient("tcp://broker.emqx.io:1883", "ml_" + deviceId, new MemoryPersistence());
             MqttConnectOptions opts = new MqttConnectOptions();
             opts.setAutomaticReconnect(true);
@@ -200,6 +253,15 @@ public class MainActivity extends Activity {
                 chatStatus.setText(s);
                 chatStatus.setTextColor(0xFF34A853);
             });
+            // 心跳: 每 30 秒重发上线状态, 迟到加入的管理员也能发现设备
+            heartbeat = new Runnable() {
+                @Override public void run() {
+                    publish("freenotes/status/" + deviceId,
+                            "{\"device_id\":\"" + jsonEscape(deviceId) + "\",\"role\":\"" + role + "\",\"online\":true}");
+                    handler.postDelayed(this, 30000);
+                }
+            };
+            handler.postDelayed(heartbeat, 30000);
         } catch (Exception e) {
             handler.post(() -> {
                 String s = "连接失败: " + e.getMessage();
