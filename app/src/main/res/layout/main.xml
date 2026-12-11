@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:orientation="vertical"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp"
+    android:background="#F8F7F8">
+
+    <!-- 角色选择页 -->
+    <LinearLayout android:id="@+id/roleSelect"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center">
+        <TextView android:text="MeshLink 设备互传"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="#252A32"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="48dp" />
+        <Button android:id="@+id/btnAdmin"
+            android:text="管理员"
+            android:textSize="20sp"
+            android:layout_width="280dp"
+            android:layout_height="72dp"
+            android:layout_marginBottom="24dp" />
+        <Button android:id="@+id/btnVisitor"
+            android:text="访客"
+            android:textSize="20sp"
+            android:layout_width="280dp"
+            android:layout_height="72dp" />
+        <TextView android:id="@+id/status"
+            android:text="未连接"
+            android:textSize="12sp"
+            android:textColor="#8E8E8E"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp" />
+    </LinearLayout>
+
+    <!-- 聊天页 -->
+    <LinearLayout android:id="@+id/chatArea"
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+        <TextView android:id="@+id/chatTitle"
+            android:text="消息"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#252A32"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" />
+        <TextView android:id="@+id/status"
+            android:textSize="12sp"
+            android:textColor="#8E8E8E"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+        <ListView android:id="@+id/visitorList"
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_marginTop="8dp" />
+        <ScrollView android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="8dp">
+            <TextView android:id="@+id/chat"
+                android:textSize="14sp"
+                android:textColor="#1C1C1E"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </ScrollView>
+        <LinearLayout android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+            <EditText android:id="@+id/input"
+                android:hint="输入消息…"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content" />
+            <Button android:id="@+id/btnSend"
+                android:text="发送"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
